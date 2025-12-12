@@ -1,0 +1,1605 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Flow Gen V16 - Ultimate</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/FileSaver.js/2.0.5/FileSaver.min.js"></script>
+    
+    <style>
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+        :root {
+            --bg-primary: #0a0a0b; --bg-secondary: #111113; --bg-tertiary: #18181b; --bg-card: #141416;
+            --border-color: #27272a; --border-light: #3f3f46;
+            --text-primary: #fafafa; --text-secondary: #a1a1aa; --text-muted: #71717a;
+            --accent-green: #22c55e; --accent-cyan: #06b6d4; --accent-purple: #a855f7;
+            --accent-yellow: #eab308; --accent-red: #ef4444; --accent-orange: #f97316;
+        }
+        body { font-family: 'Inter', sans-serif; background: var(--bg-primary); color: var(--text-primary); min-height: 100vh; }
+        
+        /* LOGIN SCREEN */
+        .login-screen { position: fixed; inset: 0; background: var(--bg-primary); display: flex; align-items: center; justify-content: center; z-index: 9999; }
+        .login-screen.hidden { display: none; }
+        .login-box { background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 20px; padding: 40px; width: 100%; max-width: 400px; text-align: center; }
+        .login-logo { width: 80px; height: 80px; background: linear-gradient(135deg, var(--accent-orange), var(--accent-purple)); border-radius: 20px; display: flex; align-items: center; justify-content: center; font-size: 40px; margin: 0 auto 20px; }
+        .login-title { font-size: 28px; font-weight: 700; margin-bottom: 8px; }
+        .login-subtitle { font-size: 14px; color: var(--text-muted); margin-bottom: 30px; }
+        .login-input { width: 100%; padding: 16px 20px; background: var(--bg-primary); border: 2px solid var(--border-color); border-radius: 12px; color: var(--text-primary); font-family: 'JetBrains Mono', monospace; font-size: 16px; text-align: center; letter-spacing: 2px; margin-bottom: 16px; }
+        .login-input:focus { outline: none; border-color: var(--accent-green); }
+        .login-input::placeholder { letter-spacing: 0; color: var(--text-muted); }
+        .login-btn { width: 100%; padding: 16px; background: linear-gradient(135deg, var(--accent-green), #16a34a); border: none; border-radius: 12px; color: #fff; font-family: inherit; font-size: 16px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
+        .login-btn:hover { transform: translateY(-2px); box-shadow: 0 8px 20px rgba(34, 197, 94, 0.3); }
+        .login-btn:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+        .login-error { color: var(--accent-red); font-size: 13px; margin-top: 16px; display: none; }
+        .login-error.show { display: block; }
+
+        .app { display: grid; grid-template-columns: 380px 1fr 300px; min-height: 100vh; }
+        .app.hidden { display: none; }
+        .sidebar { background: var(--bg-secondary); border-right: 1px solid var(--border-color); padding: 16px; overflow-y: auto; }
+        .main { padding: 20px; overflow-y: auto; display: flex; flex-direction: column; }
+        .debug { background: var(--bg-secondary); border-left: 1px solid var(--border-color); padding: 16px; overflow-y: auto; display: flex; flex-direction: column; }
+
+        .header { display: flex; align-items: center; gap: 10px; margin-bottom: 20px; padding-bottom: 16px; border-bottom: 1px solid var(--border-color); }
+        .logo { width: 36px; height: 36px; background: linear-gradient(135deg, var(--accent-orange), var(--accent-purple)); border-radius: 10px; display: flex; align-items: center; justify-content: center; font-size: 18px; }
+        .title { font-size: 18px; font-weight: 700; flex: 1; }
+        .version-badge { font-size: 9px; padding: 2px 6px; background: linear-gradient(135deg, var(--accent-green), var(--accent-cyan)); border-radius: 4px; color: #fff; font-weight: 700; }
+        .logout-btn { padding: 6px 12px; background: transparent; border: 1px solid var(--accent-red); color: var(--accent-red); border-radius: 6px; font-size: 11px; cursor: pointer; }
+        .logout-btn:hover { background: var(--accent-red); color: #fff; }
+        
+        .section { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 12px; padding: 16px; margin-bottom: 16px; }
+        .section-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; }
+        .section-title { font-size: 12px; font-weight: 600; color: var(--text-secondary); text-transform: uppercase; }
+
+        .btn { display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 14px; border: none; border-radius: 8px; font-family: inherit; font-size: 12px; font-weight: 500; cursor: pointer; transition: all 0.2s; }
+        .btn:disabled { opacity: 0.5; cursor: not-allowed; }
+        .btn-primary { background: linear-gradient(135deg, var(--accent-green), #16a34a); color: #fff; }
+        .btn-secondary { background: var(--bg-tertiary); color: var(--text-primary); border: 1px solid var(--border-color); }
+        .btn-danger { background: transparent; color: var(--accent-red); border: 1px solid var(--accent-red); }
+        .btn-ghost { background: transparent; color: var(--text-secondary); padding: 6px 10px; }
+        .btn-warn { background: rgba(234, 179, 8, 0.1); color: var(--accent-yellow); border: 1px solid var(--accent-yellow); }
+        .btn-stop { background: var(--accent-red); color: #fff; }
+        .btn-cyan { background: var(--accent-cyan); color: #000; }
+        .btn-purple { background: var(--accent-purple); color: #fff; }
+
+        .input-group { margin-bottom: 12px; }
+        .input-label { display: flex; align-items: center; gap: 6px; font-size: 11px; font-weight: 500; color: var(--text-secondary); margin-bottom: 6px; }
+        input, textarea, select { width: 100%; padding: 10px 12px; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 8px; color: var(--text-primary); font-family: inherit; font-size: 13px; }
+        input:focus, textarea:focus { outline: none; border-color: var(--accent-green); }
+
+        .account-card { background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: 10px; padding: 12px; margin-bottom: 8px; cursor: pointer; position: relative; transition: all 0.2s; }
+        .account-card.dead { opacity: 0.5; border-color: var(--accent-red); background: rgba(239, 68, 68, 0.05); }
+        .account-card.active-worker { border-color: var(--accent-green); box-shadow: 0 0 0 1px var(--accent-green); }
+        .account-name { font-size: 12px; font-weight: 600; margin-bottom: 4px; display: flex; justify-content: space-between; align-items: center; }
+        .account-status { font-size: 9px; padding: 2px 6px; border-radius: 4px; background: var(--bg-primary); }
+        .account-detail { font-size: 10px; color: var(--text-muted); margin-top: 4px; }
+        .worker-stats { font-size: 9px; color: var(--accent-cyan); margin-top: 4px; }
+        .concurrent-badge { font-size: 9px; color: var(--accent-orange); margin-top: 2px; }
+        
+        .control-row { display: flex; gap: 6px; margin-bottom: 12px; }
+        .control-row .btn { flex: 1; padding: 10px 8px; font-size: 11px; }
+        
+        .option-row { display: flex; gap: 8px; margin-bottom: 12px; }
+        .option-group { flex: 1; }
+        .option-label { font-size: 10px; color: var(--text-muted); margin-bottom: 4px; }
+        .option-btns { display: flex; gap: 4px; }
+        .option-btn { flex: 1; padding: 8px 4px; background: var(--bg-primary); border: 1px solid var(--border-color); border-radius: 6px; color: var(--text-secondary); font-size: 11px; cursor: pointer; text-align: center; transition: all 0.2s; }
+        .option-btn.active { background: var(--accent-cyan); border-color: var(--accent-cyan); color: #000; font-weight: 600; }
+        .option-btn.concurrent.active { background: var(--accent-orange); border-color: var(--accent-orange); }
+        .option-btn.model.active { background: var(--accent-purple); border-color: var(--accent-purple); color: #fff; }
+        
+        .stats-bar { display: flex; gap: 15px; margin-bottom: 16px; padding: 12px 18px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; flex-wrap: wrap; align-items: center; }
+        .stat { display: flex; align-items: center; gap: 6px; font-size: 12px; color: var(--text-secondary); }
+        .stat span { font-weight: 700; font-size: 14px; }
+        .stat.pending span { color: var(--accent-yellow); }
+        .stat.processing span { color: var(--accent-cyan); }
+        .stat.done span { color: var(--accent-green); }
+        .stat.error span { color: var(--accent-red); }
+        .stat.workers span { color: var(--accent-orange); }
+
+        .toolbar { display: flex; gap: 16px; margin-bottom: 16px; align-items: center; flex-wrap: wrap; padding: 12px 16px; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; }
+        .toolbar-group { display: flex; gap: 6px; align-items: center; }
+        .toolbar-label { font-size: 11px; color: var(--text-muted); white-space: nowrap; }
+        .toolbar select { padding: 6px 10px; font-size: 11px; min-width: 120px; }
+
+        .task-list { display: flex; flex-direction: column; gap: 10px; }
+        .task-row { display: flex; align-items: stretch; background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 10px; overflow: hidden; min-height: 80px; }
+        .task-row.processing { border-color: var(--accent-cyan); animation: pulse-border 2s infinite; }
+        .task-row.done { border-color: var(--accent-green); }
+        .task-row.error { border-color: var(--accent-red); }
+        @keyframes pulse-border { 0%, 100% { box-shadow: 0 0 0 0 rgba(6, 182, 212, 0.4); } 50% { box-shadow: 0 0 0 4px rgba(6, 182, 212, 0.1); } }
+        
+        .task-status-bar { width: 4px; flex-shrink: 0; }
+        .task-status-bar.pending { background: var(--accent-yellow); }
+        .task-status-bar.processing { background: var(--accent-cyan); }
+        .task-status-bar.done { background: var(--accent-green); }
+        .task-status-bar.error { background: var(--accent-red); }
+        
+        .task-content { flex: 1; padding: 12px; display: flex; flex-direction: column; justify-content: center; min-width: 0; }
+        .task-header { display: flex; align-items: center; gap: 10px; margin-bottom: 6px; }
+        .task-badge { padding: 3px 8px; border-radius: 4px; font-size: 9px; font-weight: 700; text-transform: uppercase; flex-shrink: 0; }
+        .task-badge.pending { background: var(--accent-yellow); color: #000; }
+        .task-badge.processing { background: var(--accent-cyan); color: #000; }
+        .task-badge.done { background: var(--accent-green); color: #000; }
+        .task-badge.error { background: var(--accent-red); color: #fff; }
+        .task-prompt { font-size: 12px; font-weight: 500; color: var(--text-primary); flex: 1; line-height: 1.4; word-break: break-word; }
+        .task-meta { font-size: 10px; color: var(--text-muted); display: flex; gap: 10px; align-items: center; }
+        .task-worker { display: inline-block; padding: 2px 6px; background: var(--bg-tertiary); border-radius: 4px; color: var(--accent-cyan); }
+        .task-error { color: var(--accent-red); font-size: 10px; margin-top: 4px; }
+        .task-actions { display: flex; gap: 4px; margin-left: auto; align-items: center; }
+        .task-actions .btn { padding: 4px 8px; font-size: 10px; }
+        
+        .task-images { display: flex; gap: 4px; padding: 8px; background: var(--bg-tertiary); align-items: center; flex-shrink: 0; max-width: 360px; overflow-x: auto; }
+        .task-thumb { border-radius: 6px; overflow: hidden; cursor: pointer; flex-shrink: 0; border: 2px solid transparent; transition: all 0.2s; position: relative; }
+        .task-thumb:hover { border-color: var(--accent-cyan); transform: scale(1.05); }
+        .task-thumb img { width: 100%; height: 100%; object-fit: cover; }
+        .task-thumb .thumb-index { position: absolute; bottom: 2px; right: 2px; background: rgba(0,0,0,0.7); color: #fff; font-size: 8px; padding: 1px 4px; border-radius: 3px; }
+        
+        .thumb-16-9 { width: 80px; height: 45px; }
+        .thumb-9-16 { width: 45px; height: 80px; }
+        .thumb-1-1 { width: 64px; height: 64px; }
+        
+        .task-placeholder { border-radius: 6px; background: var(--bg-primary); display: flex; align-items: center; justify-content: center; color: var(--text-muted); font-size: 16px; flex-shrink: 0; }
+        .task-placeholder.loading::after { content: ''; width: 16px; height: 16px; border: 2px solid var(--accent-cyan); border-top-color: transparent; border-radius: 50%; animation: spin 1s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        .log { background: var(--bg-card); border: 1px solid var(--border-color); border-radius: 6px; padding: 8px; font-size: 10px; margin-bottom: 6px; }
+        .log.error { border-left: 2px solid var(--accent-red); }
+        .log.success { border-left: 2px solid var(--accent-green); }
+        .log.info { border-left: 2px solid var(--accent-cyan); }
+        .log.warn { border-left: 2px solid var(--accent-yellow); }
+
+        .lightbox { position: fixed; inset: 0; z-index: 2000; background: rgba(0,0,0,0.98); display: none; flex-direction: column; }
+        .lightbox.show { display: flex; }
+        .lightbox-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 20px; background: rgba(0,0,0,0.5); border-bottom: 1px solid rgba(255,255,255,0.1); }
+        .lightbox-info { flex: 1; min-width: 0; }
+        .lightbox-prompt { font-size: 13px; color: var(--text-primary); margin-bottom: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+        .lightbox-counter { font-size: 11px; color: var(--text-muted); }
+        .lightbox-actions { display: flex; gap: 8px; }
+        .lightbox-actions .btn { padding: 8px 12px; }
+        .lightbox-body { flex: 1; display: flex; align-items: center; justify-content: center; position: relative; overflow: hidden; padding: 20px; }
+        .lightbox-img { max-width: 100%; max-height: 100%; object-fit: contain; cursor: zoom-in; transition: transform 0.3s; }
+        .lightbox-img.zoomed { cursor: zoom-out; transform: scale(2); }
+        .lightbox-nav { position: absolute; top: 50%; transform: translateY(-50%); width: 50px; height: 80px; background: rgba(0,0,0,0.5); border: none; color: #fff; font-size: 24px; cursor: pointer; display: flex; align-items: center; justify-content: center; }
+        .lightbox-nav:hover { background: rgba(255,255,255,0.1); }
+        .lightbox-nav.prev { left: 0; border-radius: 0 8px 8px 0; }
+        .lightbox-nav.next { right: 0; border-radius: 8px 0 0 8px; }
+        .lightbox-strip { display: flex; gap: 6px; padding: 12px 20px; background: rgba(0,0,0,0.8); overflow-x: auto; justify-content: center; }
+        .lightbox-strip-thumb { width: 60px; height: 60px; border-radius: 6px; overflow: hidden; cursor: pointer; flex-shrink: 0; border: 2px solid transparent; opacity: 0.6; }
+        .lightbox-strip-thumb:hover { opacity: 1; }
+        .lightbox-strip-thumb.active { border-color: var(--accent-cyan); opacity: 1; }
+        .lightbox-strip-thumb img { width: 100%; height: 100%; object-fit: cover; }
+
+        .modal { position: fixed; inset: 0; z-index: 1000; background: rgba(0,0,0,0.8); display: none; align-items: center; justify-content: center; }
+        .modal.show { display: flex; }
+        .modal-content { background: var(--bg-secondary); border: 1px solid var(--border-color); border-radius: 16px; width: 90%; max-width: 600px; max-height: 90vh; overflow: hidden; }
+        .modal-header { display: flex; justify-content: space-between; align-items: center; padding: 16px 20px; border-bottom: 1px solid var(--border-color); }
+        .modal-title { font-size: 16px; font-weight: 600; }
+        .modal-body { padding: 20px; max-height: 60vh; overflow-y: auto; }
+        .modal-footer { padding: 16px 20px; border-top: 1px solid var(--border-color); display: flex; gap: 10px; justify-content: flex-end; }
+
+        .empty { display: flex; flex-direction: column; align-items: center; justify-content: center; height: 200px; color: var(--text-muted); }
+        .debug-title { font-size: 14px; font-weight: 600; margin-bottom: 14px; display: flex; justify-content: space-between; align-items: center; }
+        .log-list { flex: 1; overflow-y: auto; }
+        .log-time { color: var(--text-muted); margin-right: 6px; }
+        .log-tag { font-weight: 600; margin-right: 6px; }
+
+        .ref-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 6px; margin-top: 10px; }
+        .ref-slot { aspect-ratio: 1; background: var(--bg-primary); border: 2px dashed var(--border-color); border-radius: 6px; display: flex; align-items: center; justify-content: center; cursor: pointer; position: relative; overflow: hidden; font-size: 18px; color: var(--text-muted); }
+        .ref-slot:hover { border-color: var(--accent-cyan); }
+        .ref-slot.has-img { border-style: solid; border-color: var(--accent-yellow); }
+        .ref-slot.uploaded { border-color: var(--accent-green); }
+        .ref-slot img { width: 100%; height: 100%; object-fit: cover; }
+        .ref-slot .remove { position: absolute; top: 2px; right: 2px; width: 16px; height: 16px; background: var(--accent-red); border: none; border-radius: 50%; color: #fff; font-size: 10px; cursor: pointer; display: none; }
+        .ref-slot:hover .remove { display: block; }
+        .ref-slot .upload-badge { position: absolute; bottom: 2px; left: 2px; right: 2px; font-size: 7px; padding: 2px; background: rgba(0,0,0,0.8); color: var(--accent-green); text-align: center; border-radius: 3px; }
+        .ref-slot .pending-badge { position: absolute; bottom: 2px; left: 2px; right: 2px; font-size: 7px; padding: 2px; background: rgba(0,0,0,0.8); color: var(--accent-yellow); text-align: center; border-radius: 3px; }
+
+        .info-text { font-size: 10px; color: var(--text-muted); padding: 8px; background: var(--bg-tertiary); border-radius: 6px; margin-top: 8px; line-height: 1.5; }
+
+        .notification { position: fixed; top: 20px; left: 50%; transform: translateX(-50%); padding: 20px 40px; background: linear-gradient(135deg, var(--accent-green), #16a34a); color: #fff; border-radius: 16px; font-weight: 600; font-size: 16px; z-index: 3000; display: none; animation: bounceIn 0.5s ease; box-shadow: 0 8px 32px rgba(34, 197, 94, 0.4); }
+        .notification.show { display: block; }
+        .notification.error { background: linear-gradient(135deg, var(--accent-red), #dc2626); }
+        @keyframes bounceIn { 0% { transform: translateX(-50%) scale(0.5); opacity: 0; } 50% { transform: translateX(-50%) scale(1.1); } 100% { transform: translateX(-50%) scale(1); opacity: 1; } }
+
+        .toggle-switch { position: relative; display: inline-block; width: 40px; height: 20px; }
+        .toggle-switch input { opacity: 0; width: 0; height: 0; }
+        .toggle-slider { position: absolute; cursor: pointer; inset: 0; background: var(--bg-tertiary); border: 1px solid var(--border-color); border-radius: 20px; transition: 0.3s; }
+        .toggle-slider::before { position: absolute; content: ""; height: 14px; width: 14px; left: 2px; bottom: 2px; background: var(--text-muted); border-radius: 50%; transition: 0.3s; }
+        .toggle-switch input:checked + .toggle-slider { background: var(--accent-green); border-color: var(--accent-green); }
+        .toggle-switch input:checked + .toggle-slider::before { transform: translateX(20px); background: #fff; }
+        .parsed-accounts { margin-top: 10px; max-height: 150px; overflow-y: auto; }
+        .parsed-account { padding: 6px 8px; background: var(--bg-tertiary); border-radius: 6px; margin-bottom: 4px; font-size: 10px; }
+        .parsed-account .name { color: var(--accent-cyan); font-weight: 600; }
+        .parsed-account .info { color: var(--text-muted); }
+    </style>
+</head>
+<body>
+    <!-- LOGIN SCREEN -->
+    <div class="login-screen" id="login-screen">
+        <div class="login-box">
+            <div class="login-logo">🚀</div>
+            <div class="login-title">Flow Gen <span style="color: var(--accent-orange)">V16</span></div>
+            <div class="login-subtitle">Nhập key để tiếp tục</div>
+            <input type="text" class="login-input" id="login-key" placeholder="Nhập key của bạn..." autocomplete="off">
+            <button class="login-btn" id="login-btn" onclick="verifyKey()">🔐 Xác nhận</button>
+            <div class="login-error" id="login-error">Key không hợp lệ!</div>
+        </div>
+    </div>
+
+    <!-- MAIN APP -->
+    <div class="app hidden" id="main-app">
+        <div class="sidebar">
+            <div class="header">
+                <div class="logo">🚀</div>
+                <div class="title">Flow <span style="color: var(--accent-orange)">Gen</span></div>
+                <span class="version-badge">V16</span>
+                <button class="logout-btn" onclick="logout()">🚪 Logout</button>
+            </div>
+
+            <div class="section">
+                <div class="section-header">
+                    <div class="section-title">⚡ Workers (<span id="worker-count">0</span>)</div>
+                    <div style="display: flex; gap: 4px;">
+                        <button class="btn btn-ghost" onclick="checkAllTokens()" style="padding: 4px 8px; font-size: 10px" title="Kiểm tra tất cả tokens">🔍</button>
+                        <button class="btn btn-primary" onclick="openAddWorkerModal()" style="padding: 6px 12px; font-size: 11px">+ Add</button>
+                    </div>
+                </div>
+                <div id="accounts-list"></div>
+            </div>
+
+            <div class="section">
+                <div class="section-header"><div class="section-title">🔥 Concurrent / Account</div></div>
+                <div class="option-btns" id="concurrent-btns">
+                    <button class="option-btn concurrent active" data-value="1" onclick="setConcurrent(1)">1</button>
+                    <button class="option-btn concurrent" data-value="2" onclick="setConcurrent(2)">2</button>
+                    <button class="option-btn concurrent" data-value="3" onclick="setConcurrent(3)">3</button>
+                    <button class="option-btn concurrent" data-value="4" onclick="setConcurrent(4)">4</button>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-title" style="margin-bottom: 12px">⚙️ Options</div>
+                <div class="option-row">
+                    <div class="option-group">
+                        <div class="option-label">Model</div>
+                        <div class="option-btns" id="model-btns">
+                            <button class="option-btn model" data-value="IMAGEN_4" onclick="setModel('IMAGEN_4')">Imagen 4</button>
+                            <button class="option-btn model" data-value="GEM_PIX" onclick="setModel('GEM_PIX')">Nano</button>
+                            <button class="option-btn model active" data-value="GEM_PIX_2" onclick="setModel('GEM_PIX_2')">Nano Pro</button>
+                        </div>
+                    </div>
+                </div>
+                <div class="option-row">
+                    <div class="option-group">
+                        <div class="option-label">Aspect Ratio</div>
+                        <div class="option-btns" id="aspect-btns">
+                            <button class="option-btn" data-value="IMAGE_ASPECT_RATIO_LANDSCAPE" onclick="setAspect('IMAGE_ASPECT_RATIO_LANDSCAPE')">16:9</button>
+                            <button class="option-btn" data-value="IMAGE_ASPECT_RATIO_PORTRAIT" onclick="setAspect('IMAGE_ASPECT_RATIO_PORTRAIT')">9:16</button>
+                            <button class="option-btn active" data-value="IMAGE_ASPECT_RATIO_SQUARE" onclick="setAspect('IMAGE_ASPECT_RATIO_SQUARE')">1:1</button>
+                        </div>
+                    </div>
+                    <div class="option-group">
+                        <div class="option-label">Images/Prompt</div>
+                        <div class="option-btns" id="count-btns">
+                            <button class="option-btn active" data-value="1" onclick="setCount(1)">1</button>
+                            <button class="option-btn" data-value="2" onclick="setCount(2)">2</button>
+                            <button class="option-btn" data-value="3" onclick="setCount(3)">3</button>
+                            <button class="option-btn" data-value="4" onclick="setCount(4)">4</button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-header">
+                    <div class="section-title" id="ref-title">🖼️ Reference (0/8)</div>
+                    <button class="btn btn-purple" onclick="uploadAllRefs()" style="padding: 6px 10px; font-size: 10px" id="upload-ref-btn">📤 Upload</button>
+                </div>
+                <div class="ref-grid" id="ref-grid"></div>
+                <div class="info-text" id="ref-info">
+                    <span style="color: var(--text-muted)">Chưa có ảnh tham chiếu</span>
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-header">
+                    <div class="section-title">📝 Filename Pattern</div>
+                </div>
+                <div class="input-group" style="margin-bottom: 8px;">
+                    <div class="input-label" style="display: flex; justify-content: space-between; align-items: center;">
+                        <span>Pattern</span>
+                        <button class="btn btn-ghost" onclick="resetFilenamePattern()" style="padding: 2px 6px; font-size: 9px;">Reset</button>
+                    </div>
+                    <input type="text" id="filename-pattern" value="prompt{index}_img{imgIndex}" placeholder="prompt{index}_img{imgIndex}">
+                </div>
+                <div style="font-size: 9px; color: var(--text-muted); line-height: 1.4;">
+                    Variables: {index} = prompt number, {imgIndex} = image number, {timestamp} = time<br>
+                    Example: frame_{index}_{timestamp}
+                </div>
+            </div>
+
+            <div class="section">
+                <div class="section-title" style="margin-bottom: 8px">📝 Prompts</div>
+                <textarea id="prompts" rows="5" placeholder="One prompt per line..."></textarea>
+                <div class="control-row" style="margin-top: 12px">
+                    <button id="gen-btn" class="btn btn-primary" onclick="startGeneration()">▶️ Generate</button>
+                    <button id="pause-btn" class="btn btn-secondary" onclick="togglePause()">⏸️ Pause</button>
+                    <button class="btn btn-stop" onclick="stopAll()">⏹️ Stop</button>
+                </div>
+            </div>
+        </div>
+
+        <div class="main">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 16px">
+                <h2 style="font-size: 18px; font-weight: 600">📷 Generated Images</h2>
+                <div style="display: flex; gap: 8px">
+                    <button class="btn btn-danger" onclick="clearAllTasks()">🗑️ Clear</button>
+                    <button class="btn btn-primary" onclick="downloadAllImages()">⬇️ Download All</button>
+                </div>
+            </div>
+
+            <div class="stats-bar">
+                <div class="stat workers">Active: <span id="stat-workers">0</span></div>
+                <div class="stat pending">Pending: <span id="stat-pending">0</span></div>
+                <div class="stat processing">Processing: <span id="stat-processing">0</span></div>
+                <div class="stat done">Done: <span id="stat-done">0</span></div>
+                <div class="stat error">Errors: <span id="stat-error">0</span></div>
+                <div class="stat" id="retry-status" style="display: none; color: var(--accent-yellow)">🔄 Auto-retry: <span>active</span></div>
+            </div>
+
+            <div class="toolbar">
+                <div class="toolbar-group">
+                    <span class="toolbar-label">Sắp xếp:</span>
+                    <select id="sort-order" onchange="renderTasks()">
+                        <option value="desc">Mới → Cũ</option>
+                        <option value="asc">Cũ → Mới</option>
+                    </select>
+                </div>
+                <div class="toolbar-group">
+                    <button class="btn btn-warn" onclick="retryAllFailed()" id="retry-all-btn">🔄 Retry All Failed</button>
+                    <button class="btn btn-secondary" onclick="retryAllPending()" id="retry-pending-btn">🔄 Retry All Pending</button>
+                </div>
+                <div class="toolbar-group">
+                    <span class="toolbar-label">Auto-retry lỗi:</span>
+                    <label class="toggle-switch">
+                        <input type="checkbox" id="auto-retry-toggle" checked onchange="toggleAutoRetry()">
+                        <span class="toggle-slider"></span>
+                    </label>
+                </div>
+                <div class="toolbar-group">
+                    <span class="toolbar-label">Download:</span>
+                    <select id="download-index">
+                        <option value="all">Tất cả ảnh</option>
+                        <option value="0">Tất cả ảnh #1</option>
+                        <option value="1">Tất cả ảnh #2</option>
+                        <option value="2">Tất cả ảnh #3</option>
+                        <option value="3">Tất cả ảnh #4</option>
+                    </select>
+                    <button class="btn btn-cyan" onclick="downloadByIndex()" style="padding: 6px 12px">⬇️ ZIP</button>
+                </div>
+            </div>
+
+            <div class="task-list" id="task-list">
+                <div class="empty"><div style="font-size: 48px; margin-bottom: 16px">🎨</div><div>No tasks yet</div></div>
+            </div>
+        </div>
+
+        <div class="debug">
+            <div class="debug-title">🔧 Debug <button class="btn btn-ghost" onclick="clearLogs()" style="font-size: 10px">Clear</button></div>
+            <div class="log-list" id="log-list"></div>
+        </div>
+    </div>
+
+    <div class="notification" id="notification">✅ Done!</div>
+
+    <div class="lightbox" id="lightbox">
+        <div class="lightbox-header">
+            <div class="lightbox-info"><div class="lightbox-prompt" id="lightbox-prompt"></div><div class="lightbox-counter" id="lightbox-counter"></div></div>
+            <div class="lightbox-actions">
+                <button class="btn btn-secondary" onclick="copyPrompt()">📋</button>
+                <button class="btn btn-primary" onclick="downloadCurrentImage()">⬇️</button>
+                <button class="btn btn-ghost" onclick="closeLightbox()" style="font-size: 20px">✕</button>
+            </div>
+        </div>
+        <div class="lightbox-body">
+            <button class="lightbox-nav prev" onclick="prevImage()">❮</button>
+            <img id="lightbox-img" class="lightbox-img" onclick="toggleZoom()">
+            <button class="lightbox-nav next" onclick="nextImage()">❯</button>
+        </div>
+        <div class="lightbox-strip" id="lightbox-strip"></div>
+    </div>
+
+    <div class="modal" id="add-worker-modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <div class="modal-title">➕ Add Workers</div>
+                <button class="btn btn-ghost" onclick="closeModal('add-worker-modal')" style="font-size: 18px">✕</button>
+            </div>
+            <div class="modal-body">
+                <div class="input-group">
+                    <div class="input-label">⚡ Quick Add (nhiều dòng)</div>
+                    <textarea id="quick-add-input" rows="5" placeholder="Mỗi dòng 1 account:&#10;token|project_url"></textarea>
+                    <button class="btn btn-warn" onclick="parseQuickAdd()" style="margin-top: 8px; width: 100%">📋 Parse & Preview</button>
+                </div>
+                
+                <div class="parsed-accounts" id="parsed-accounts"></div>
+
+                <div style="border-top: 1px dashed var(--border-color); margin: 16px 0; padding-top: 16px">
+                    <div class="input-label" style="color: var(--text-muted)">Hoặc thêm thủ công:</div>
+                </div>
+                
+                <div class="input-group"><div class="input-label">Name</div><input type="text" id="worker-name" placeholder="Worker 1"></div>
+                <div class="input-group">
+                    <div class="input-label">Project URL / ID</div>
+                    <input type="text" id="worker-project" placeholder="UUID hoặc full URL">
+                </div>
+                <div class="input-group">
+                    <div class="input-label">Bearer Token</div>
+                    <input type="text" id="worker-token" placeholder="ya29.a0...">
+                    <button class="btn btn-cyan" onclick="testToken()" style="margin-top: 6px; width: 100%">🔍 Test Token</button>
+                    <div id="token-test-result" style="margin-top: 6px; font-size: 11px; display: none;"></div>
+                </div>
+            </div>
+            <div class="modal-footer">
+                <button class="btn btn-secondary" onclick="closeModal('add-worker-modal')">Cancel</button>
+                <button class="btn btn-cyan" id="add-parsed-btn" onclick="addParsedAccounts()" style="display: none">➕ Add All Parsed</button>
+                <button class="btn btn-primary" onclick="addWorker()">Add Single</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        // ==================== CONFIG ====================
+        const PROXY_URL = window.location.origin; // Auto-detect!
+        const STORAGE_KEY = 'flow_v16_access_key';
+        
+        // ==================== STATE ====================
+        let accessKey = '';
+        let accounts = [], tasks = [], taskIndex = 0, activeWorkers = new Map();
+        let isStopped = false, isPaused = false, totalTasks = 0, completedTasks = 0;
+        let selectedModel = 'GEM_PIX_2', selectedAspect = 'IMAGE_ASPECT_RATIO_SQUARE', selectedCount = 1, selectedConcurrent = 1;
+        let currentLbImages = [], currentLbIndex = 0, isZoomed = false;
+        let parsedAccountsList = [];
+        let autoRetryEnabled = true;
+        let retryLoopRunning = false;
+        let refImages = [];
+
+        // ==================== AUTH ====================
+        async function verifyKey() {
+            const key = document.getElementById('login-key').value.trim();
+            if (!key) {
+                showLoginError('Vui lòng nhập key!');
+                return;
+            }
+            
+            const btn = document.getElementById('login-btn');
+            btn.disabled = true;
+            btn.textContent = '⏳ Đang xác thực...';
+            
+            try {
+                const res = await fetch(`${PROXY_URL}/api/proxy/verify-key`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ accessKey: key })
+                });
+                
+                const data = await res.json();
+                
+                if (data.valid) {
+                    accessKey = key;
+                    localStorage.setItem(STORAGE_KEY, key);
+                    showApp();
+                } else {
+                    showLoginError(data.error || 'Key không hợp lệ!');
+                }
+            } catch (e) {
+                showLoginError('Lỗi kết nối: ' + e.message);
+            }
+            
+            btn.disabled = false;
+            btn.textContent = '🔐 Xác nhận';
+        }
+        
+        function showLoginError(msg) {
+            const el = document.getElementById('login-error');
+            el.textContent = msg;
+            el.classList.add('show');
+        }
+        
+        function showApp() {
+            document.getElementById('login-screen').classList.add('hidden');
+            document.getElementById('main-app').classList.remove('hidden');
+            init();
+        }
+        
+        function logout() {
+            if (!confirm('Đăng xuất?')) return;
+            accessKey = '';
+            localStorage.removeItem(STORAGE_KEY);
+            location.reload();
+        }
+        
+        // Check saved key on load
+        function checkSavedKey() {
+            const savedKey = localStorage.getItem(STORAGE_KEY);
+            if (savedKey) {
+                document.getElementById('login-key').value = savedKey;
+                verifyKey();
+            }
+        }
+
+        // ==================== API HELPER ====================
+        async function apiCall(endpoint, body) {
+            const res = await fetch(`${PROXY_URL}/api/proxy/${endpoint}`, {
+                method: 'POST',
+                headers: { 
+                    'Content-Type': 'application/json',
+                    'X-Access-Key': accessKey
+                },
+                body: JSON.stringify({ ...body, accessKey })
+            });
+            
+            const data = await res.json();
+            
+            if (res.status === 401) {
+                showNotification('Key hết hạn! Đang logout...', true);
+                setTimeout(logout, 2000);
+                throw new Error('Unauthorized');
+            }
+            
+            return { ok: res.ok, data };
+        }
+
+        // ==================== DATABASE ====================
+        const db = {
+            name: 'FlowGenV16', version: 1, db: null,
+            async init() {
+                return new Promise((resolve, reject) => {
+                    const req = indexedDB.open(this.name, this.version);
+                    req.onerror = () => reject(req.error);
+                    req.onsuccess = () => { this.db = req.result; resolve(); };
+                    req.onupgradeneeded = (e) => { 
+                        if (!e.target.result.objectStoreNames.contains('tasks')) 
+                            e.target.result.createObjectStore('tasks', { keyPath: 'id' }); 
+                    };
+                });
+            },
+            async saveTask(t) { return new Promise((r, j) => { const tx = this.db.transaction('tasks', 'readwrite'); tx.objectStore('tasks').put(t); tx.oncomplete = () => r(); tx.onerror = () => j(tx.error); }); },
+            async loadTasks() { return new Promise((r, j) => { const tx = this.db.transaction('tasks', 'readonly'); const req = tx.objectStore('tasks').getAll(); req.onsuccess = () => r(req.result || []); req.onerror = () => j(req.error); }); },
+            async deleteTask(id) { return new Promise((r, j) => { const tx = this.db.transaction('tasks', 'readwrite'); tx.objectStore('tasks').delete(id); tx.oncomplete = () => r(); tx.onerror = () => j(tx.error); }); },
+            async clearTasks() { return new Promise((r, j) => { const tx = this.db.transaction('tasks', 'readwrite'); tx.objectStore('tasks').clear(); tx.oncomplete = () => r(); tx.onerror = () => j(tx.error); }); }
+        };
+
+        // ==================== INIT ====================
+        async function init() {
+            await db.init();
+            accounts = JSON.parse(localStorage.getItem('flow_v16_accounts') || '[]');
+            tasks = await db.loadTasks(); 
+            tasks.sort((a, b) => b.id - a.id);
+            if (tasks.length) taskIndex = Math.max(...tasks.map(t => t.index));
+            
+            selectedConcurrent = parseInt(localStorage.getItem('flow_v16_concurrent') || '1');
+            selectedModel = localStorage.getItem('flow_v16_model') || 'GEM_PIX_2';
+            selectedAspect = localStorage.getItem('flow_v16_aspect') || 'IMAGE_ASPECT_RATIO_SQUARE';
+            selectedCount = parseInt(localStorage.getItem('flow_v16_count') || '1');
+            
+            renderAccounts(); 
+            renderTasks(); 
+            renderRefSlots(); 
+            updateQueueStatus(); 
+            updateAllButtons();
+            log('info', 'System', `Flow Gen V16 initialized | Key: ${accessKey.substring(0, 8)}...`);
+        }
+
+        // ==================== ACCOUNTS ====================
+        function saveAccounts() { localStorage.setItem('flow_v16_accounts', JSON.stringify(accounts)); }
+
+        async function testToken() {
+            const token = document.getElementById('worker-token').value.trim();
+            const projectInput = document.getElementById('worker-project').value.trim();
+            const resultDiv = document.getElementById('token-test-result');
+            
+            if (!token || !projectInput) {
+                resultDiv.style.display = 'block';
+                resultDiv.style.color = 'var(--accent-red)';
+                resultDiv.textContent = '⚠️ Vui lòng nhập token và project ID!';
+                return;
+            }
+            
+            resultDiv.style.display = 'block';
+            resultDiv.style.color = 'var(--accent-cyan)';
+            resultDiv.textContent = '🔄 Đang test token...';
+            
+            try {
+                const projectId = projectInput.includes('/') ? projectInput.split('/').pop() : projectInput;
+                
+                // Test by trying to generate a simple image
+                const testPayload = {
+                    requests: [{
+                        clientContext: { sessionId: `;test_${Date.now()}`, tool: 'PINHOLE' },
+                        seed: Math.floor(Math.random() * 900000) + 100000,
+                        imageModelName: 'GEM_PIX_2',
+                        imageAspectRatio: 'IMAGE_ASPECT_RATIO_SQUARE',
+                        prompt: 'test'
+                    }]
+                };
+                
+                const { ok, data } = await apiCall('batchGenerateImages', {
+                    bearerToken: token,
+                    projectId: projectId,
+                    payload: testPayload
+                });
+                
+                if (ok && !data.error) {
+                    resultDiv.style.color = 'var(--accent-green)';
+                    resultDiv.textContent = '✅ Token hoạt động tốt!';
+                    log('success', 'Test', 'Token verification successful');
+                } else {
+                    throw new Error(data.error || 'Token không hợp lệ');
+                }
+            } catch (e) {
+                resultDiv.style.color = 'var(--accent-red)';
+                const errorMsg = e.message;
+                if (errorMsg.includes('401') || errorMsg.includes('403')) {
+                    resultDiv.textContent = '❌ Token hết hạn hoặc không hợp lệ!';
+                } else if (errorMsg.includes('429')) {
+                    resultDiv.textContent = '⚠️ Rate limit - nhưng token có vẻ OK!';
+                    resultDiv.style.color = 'var(--accent-yellow)';
+                } else {
+                    resultDiv.textContent = `❌ Lỗi: ${errorMsg.substring(0, 50)}...`;
+                }
+                log('error', 'Test', `Token test failed: ${errorMsg}`);
+            }
+        }
+        
+        async function checkAllTokens() {
+            if (!accounts.length) {
+                showNotification('⚠️ Không có worker nào!', true);
+                return;
+            }
+            
+            showNotification('🔄 Đang kiểm tra tokens...');
+            log('info', 'CheckTokens', `Checking ${accounts.length} tokens...`);
+            
+            let alive = 0, dead = 0;
+            
+            for (const acc of accounts) {
+                try {
+                    const testPayload = {
+                        requests: [{
+                            clientContext: { sessionId: `;test_${Date.now()}`, tool: 'PINHOLE' },
+                            seed: Math.floor(Math.random() * 900000) + 100000,
+                            imageModelName: 'GEM_PIX_2',
+                            imageAspectRatio: 'IMAGE_ASPECT_RATIO_SQUARE',
+                            prompt: 'test'
+                        }]
+                    };
+                    
+                    const { ok, data } = await apiCall('batchGenerateImages', {
+                        bearerToken: acc.token,
+                        projectId: acc.projectId,
+                        payload: testPayload
+                    });
+                    
+                    if (ok && !data.error) {
+                        if (acc.status === 'dead') {
+                            acc.status = 'live';
+                            log('success', 'CheckTokens', `✅ ${acc.name}: Token đã hồi!`);
+                        } else {
+                            log('success', 'CheckTokens', `✅ ${acc.name}: OK`);
+                        }
+                        alive++;
+                    } else {
+                        throw new Error(data.error || 'Invalid');
+                    }
+                } catch (e) {
+                    const errorMsg = e.message;
+                    if (errorMsg.includes('401') || errorMsg.includes('403')) {
+                        acc.status = 'dead';
+                        log('error', 'CheckTokens', `❌ ${acc.name}: Token hết hạn`);
+                        dead++;
+                    } else if (errorMsg.includes('429')) {
+                        log('warn', 'CheckTokens', `⚠️ ${acc.name}: Rate limit (token OK)`);
+                        alive++;
+                    } else {
+                        log('warn', 'CheckTokens', `⚠️ ${acc.name}: ${errorMsg.substring(0, 50)}`);
+                    }
+                }
+                
+                await sleep(1000); // Don't overwhelm API
+            }
+            
+            saveAccounts();
+            renderAccounts();
+            showNotification(`✅ Kiểm tra xong: ${alive} hoạt động, ${dead} hết hạn`);
+        }
+
+        function setConcurrent(n) { selectedConcurrent = n; localStorage.setItem('flow_v16_concurrent', n); updateButtons('concurrent-btns', n); }
+        function setModel(m) { selectedModel = m; localStorage.setItem('flow_v16_model', m); updateButtons('model-btns', m); }
+        function setAspect(a) { selectedAspect = a; localStorage.setItem('flow_v16_aspect', a); updateButtons('aspect-btns', a); }
+        function setCount(c) { selectedCount = c; localStorage.setItem('flow_v16_count', c); updateButtons('count-btns', c); }
+        
+        function updateButtons(id, val) { document.getElementById(id)?.querySelectorAll('.option-btn').forEach(btn => btn.classList.toggle('active', btn.dataset.value == val)); }
+        function updateAllButtons() { updateButtons('concurrent-btns', selectedConcurrent); updateButtons('model-btns', selectedModel); updateButtons('aspect-btns', selectedAspect); updateButtons('count-btns', selectedCount); }
+
+        function toggleAutoRetry() {
+            autoRetryEnabled = document.getElementById('auto-retry-toggle').checked;
+            log('info', 'Config', `Auto-retry: ${autoRetryEnabled ? 'ON' : 'OFF'}`);
+            if (autoRetryEnabled && !retryLoopRunning) startRetryLoop();
+        }
+
+        async function startRetryLoop() {
+            if (retryLoopRunning) return;
+            retryLoopRunning = true;
+            
+            while (autoRetryEnabled) {
+                await sleep(5000);
+                const errorTasks = tasks.filter(t => t.status === 'error');
+                if (errorTasks.length === 0) {
+                    const active = tasks.filter(t => t.status === 'pending' || t.status === 'processing').length;
+                    if (active === 0) break;
+                    continue;
+                }
+                
+                const liveWorkers = accounts.filter(a => a.status !== 'dead');
+                if (liveWorkers.length === 0) { await sleep(10000); continue; }
+                
+                log('info', 'AutoRetry', `Retrying ${errorTasks.length} tasks...`);
+                for (const task of errorTasks) {
+                    task.status = 'pending';
+                    task.error = null;
+                    task.retryCount = 0;
+                    await db.saveTask(task);
+                }
+                
+                renderTasks();
+                updateQueueStatus();
+                
+                liveWorkers.forEach(acc => {
+                    if (!activeWorkers.has(acc.id)) {
+                        activeWorkers.set(acc.id, new Set());
+                        for (let s = 0; s < selectedConcurrent; s++) runWorkerSlot(acc, s);
+                    }
+                });
+                
+                await sleep(15000);
+            }
+            
+            retryLoopRunning = false;
+        }
+
+        // ==================== NOTIFICATION ====================
+        function playCompleteSound() {
+            const ctx = new (window.AudioContext || window.webkitAudioContext)();
+            const notes = [523.25, 659.25, 783.99, 1046.50];
+            notes.forEach((freq, i) => {
+                const osc = ctx.createOscillator();
+                const gain = ctx.createGain();
+                osc.connect(gain);
+                gain.connect(ctx.destination);
+                osc.frequency.value = freq;
+                osc.type = 'sine';
+                gain.gain.setValueAtTime(0.3, ctx.currentTime + i * 0.15);
+                gain.gain.exponentialRampToValueAtTime(0.01, ctx.currentTime + i * 0.15 + 0.3);
+                osc.start(ctx.currentTime + i * 0.15);
+                osc.stop(ctx.currentTime + i * 0.15 + 0.3);
+            });
+        }
+
+        function showNotification(msg, isError = false) {
+            const el = document.getElementById('notification');
+            el.textContent = msg;
+            el.classList.toggle('error', isError);
+            el.classList.add('show');
+            if (!isError) playCompleteSound();
+            setTimeout(() => el.classList.remove('show'), 5000);
+        }
+
+        // ==================== WORKER MODAL ====================
+        function openAddWorkerModal() {
+            document.getElementById('worker-name').value = `Worker ${accounts.length + 1}`;
+            ['worker-project', 'worker-token', 'quick-add-input'].forEach(id => document.getElementById(id).value = '');
+            document.getElementById('parsed-accounts').innerHTML = '';
+            document.getElementById('add-parsed-btn').style.display = 'none';
+            parsedAccountsList = [];
+            document.getElementById('add-worker-modal').classList.add('show');
+        }
+        
+        function closeModal(id) { document.getElementById(id).classList.remove('show'); }
+        
+        function parseQuickAdd() {
+            const input = document.getElementById('quick-add-input').value.trim();
+            if (!input) { alert('Chưa nhập!'); return; }
+            
+            const lines = input.split('\n').filter(l => l.trim());
+            parsedAccountsList = [];
+            
+            lines.forEach((line, idx) => {
+                const parts = line.split('|').map(p => p.trim());
+                let token = '', projectUrl = '';
+                
+                if (parts.length >= 2) {
+                    token = parts[0];
+                    projectUrl = parts[1];
+                } else { return; }
+                
+                const match = projectUrl.match(/([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})/i);
+                const projectId = match ? match[1] : null;
+                
+                if (projectId && token) {
+                    parsedAccountsList.push({ name: `Worker ${accounts.length + idx + 1}`, projectId, token });
+                }
+            });
+            
+            const container = document.getElementById('parsed-accounts');
+            if (parsedAccountsList.length > 0) {
+                container.innerHTML = `<div style="font-size: 11px; color: var(--accent-green); margin-bottom: 8px">✅ Parsed ${parsedAccountsList.length} accounts:</div>` +
+                    parsedAccountsList.map(a => `<div class="parsed-account"><span class="name">${a.name}</span> <span class="info">| ${a.projectId.substring(0, 8)}...</span></div>`).join('');
+                document.getElementById('add-parsed-btn').style.display = 'block';
+            } else {
+                container.innerHTML = '<div style="color: var(--accent-red); font-size: 11px">❌ Không tìm thấy account hợp lệ!</div>';
+                document.getElementById('add-parsed-btn').style.display = 'none';
+            }
+        }
+        
+        function addParsedAccounts() {
+            if (!parsedAccountsList.length) return;
+            parsedAccountsList.forEach(a => {
+                accounts.push({
+                    id: Date.now().toString() + Math.random().toString(36).substr(2, 5),
+                    name: a.name, projectId: a.projectId, token: a.token,
+                    status: 'live', tasksCompleted: 0
+                });
+            });
+            saveAccounts();
+            renderAccounts();
+            closeModal('add-worker-modal');
+            showNotification(`✅ Added ${parsedAccountsList.length} workers!`);
+            parsedAccountsList = [];
+        }
+        
+        function addWorker() {
+            const name = document.getElementById('worker-name').value.trim() || `Worker ${accounts.length + 1}`;
+            const projectInput = document.getElementById('worker-project').value.trim();
+            const token = document.getElementById('worker-token').value.trim();
+            if (!projectInput || !token) { alert('Project và Token bắt buộc!'); return; }
+            const match = projectInput.match(/([a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12})/i);
+            const projectId = match ? match[1] : projectInput;
+            if (!projectId.match(/^[a-f0-9-]{36}$/i)) { alert('Project ID không hợp lệ!'); return; }
+            accounts.push({ id: Date.now().toString(), name, projectId, token, status: 'live', tasksCompleted: 0 });
+            saveAccounts(); 
+            renderAccounts(); 
+            closeModal('add-worker-modal');
+        }
+        
+        function deleteAccount(id) { 
+            if (!confirm('Xóa?')) return; 
+            accounts = accounts.filter(a => a.id !== id); 
+            activeWorkers.delete(id); 
+            saveAccounts(); 
+            renderAccounts(); 
+            updateQueueStatus(); 
+        }
+
+        // ==================== REFERENCE IMAGES ====================
+        function renderRefSlots() {
+            const grid = document.getElementById('ref-grid');
+            let html = '';
+            for (let i = 0; i < 8; i++) {
+                const ref = refImages[i];
+                if (ref) {
+                    const statusClass = ref.mediaId ? 'uploaded' : 'has-img';
+                    const badge = ref.mediaId 
+                        ? `<span class="upload-badge">✓ Uploaded</span>`
+                        : `<span class="pending-badge">Chưa upload</span>`;
+                    html += `<div class="ref-slot ${statusClass}"><img src="${ref.base64}"><button class="remove" onclick="removeRef(${i})">✕</button>${badge}</div>`;
+                } else {
+                    html += `<div class="ref-slot" onclick="addRef(${i})">+</div>`;
+                }
+            }
+            grid.innerHTML = html;
+            
+            const uploaded = refImages.filter(r => r && r.mediaId).length;
+            const total = refImages.filter(r => r).length;
+            document.getElementById('ref-title').textContent = `🖼️ Reference (${uploaded}/${total} uploaded)`;
+            
+            const infoEl = document.getElementById('ref-info');
+            if (total === 0) {
+                infoEl.innerHTML = '<span style="color: var(--text-muted)">Chưa có ảnh tham chiếu</span>';
+            } else if (uploaded < total) {
+                infoEl.innerHTML = `<span style="color: var(--accent-yellow)">⚠️ Còn ${total - uploaded} ảnh chưa upload!</span>`;
+            } else {
+                infoEl.innerHTML = `<span style="color: var(--accent-green)">✅ ${uploaded} ảnh đã sẵn sàng!</span>`;
+            }
+        }
+        
+        function addRef(index) {
+            const inp = document.createElement('input');
+            inp.type = 'file';
+            inp.accept = 'image/*';
+            inp.onchange = e => {
+                const f = e.target.files[0];
+                if (f) {
+                    const r = new FileReader();
+                    r.onload = ev => {
+                        refImages[index] = { base64: ev.target.result, mimeType: f.type || 'image/jpeg', mediaId: null };
+                        renderRefSlots();
+                        log('info', 'Ref', `Added: ${f.name}`);
+                    };
+                    r.readAsDataURL(f);
+                }
+            };
+            inp.click();
+        }
+        
+        function removeRef(index) {
+            refImages[index] = null;
+            refImages = refImages.filter(Boolean);
+            renderRefSlots();
+        }
+        
+        async function uploadAllRefs() {
+            const toUpload = refImages.filter(r => r && !r.mediaId);
+            if (toUpload.length === 0) { showNotification('Không có ảnh mới!', true); return; }
+            
+            const liveAcc = accounts.find(a => a.status !== 'dead' && a.token);
+            if (!liveAcc) { showNotification('Cần worker!', true); return; }
+            
+            log('info', 'Upload', `Uploading ${toUpload.length} images...`);
+            const btn = document.getElementById('upload-ref-btn');
+            btn.disabled = true;
+            btn.textContent = '⏳...';
+            
+            let success = 0, failed = 0;
+            const errors = [];
+            for (let i = 0; i < refImages.length; i++) {
+                const ref = refImages[i];
+                if (!ref || ref.mediaId) continue;
+                
+                try {
+                    // Check file size (max ~5MB recommended)
+                    const base64Data = ref.base64.split(',')[1];
+                    const sizeInBytes = (base64Data.length * 3) / 4;
+                    const sizeInMB = (sizeInBytes / (1024 * 1024)).toFixed(2);
+                    
+                    // If file too large, try to compress
+                    let finalBase64 = base64Data;
+                    let finalMimeType = ref.mimeType; // Preserve original mime type
+                    
+                    if (sizeInBytes > 5 * 1024 * 1024) {
+                        log('warn', 'Upload', `Image ${i + 1} quá lớn (${sizeInMB}MB), đang compress...`);
+                        
+                        try {
+                            // Create image and resize to max 2048px
+                            const img = new Image();
+                            await new Promise((resolve, reject) => {
+                                img.onload = resolve;
+                                img.onerror = reject;
+                                img.src = ref.base64;
+                            });
+                            
+                            const canvas = document.createElement('canvas');
+                            const ctx = canvas.getContext('2d');
+                            
+                            // Calculate new dimensions (max 2048px)
+                            let width = img.width;
+                            let height = img.height;
+                            const maxSize = 2048;
+                            
+                            if (width > maxSize || height > maxSize) {
+                                if (width > height) {
+                                    height = (height / width) * maxSize;
+                                    width = maxSize;
+                                } else {
+                                    width = (width / height) * maxSize;
+                                    height = maxSize;
+                                }
+                            }
+                            
+                            canvas.width = width;
+                            canvas.height = height;
+                            ctx.drawImage(img, 0, 0, width, height);
+                            
+                            // Compress to JPEG with quality 0.85
+                            const compressedBase64 = canvas.toDataURL('image/jpeg', 0.85);
+                            finalBase64 = compressedBase64.split(',')[1];
+                            finalMimeType = 'image/jpeg'; // Only change mime type when compressed
+                            
+                            const newSize = ((finalBase64.length * 3) / 4 / (1024 * 1024)).toFixed(2);
+                            log('success', 'Upload', `Image ${i + 1} compressed: ${sizeInMB}MB → ${newSize}MB`);
+                        } catch (compressError) {
+                            log('warn', 'Upload', `Cannot compress image ${i + 1}, uploading original...`);
+                        }
+                    }
+                    
+                    log('info', 'Upload', `Uploading image ${i + 1} (${sizeInMB}MB)...`);
+                    
+                    const payload = {
+                        imageInput: { rawImageBytes: finalBase64, mimeType: finalMimeType, isUserUploaded: true, aspectRatio: selectedAspect },
+                        clientContext: { sessionId: `;${Date.now()}`, tool: 'ASSET_MANAGER' }
+                    };
+                    
+                    // Upload TRỰC TIẾP to Google API (không qua proxy) để tránh lỗi token
+                    const API_KEY = 'AIzaSyBtrm0o5ab1c-Ec8ZuLcGt3oJAA5VWt3pY';
+                    const uploadUrl = `https://aisandbox-pa.googleapis.com/v1:uploadUserImage?key=${API_KEY}`;
+                    
+                    const response = await fetch(uploadUrl, {
+                        method: 'POST',
+                        headers: {
+                            'Authorization': `Bearer ${liveAcc.token}`,
+                            'Content-Type': 'text/plain;charset=UTF-8',
+                        },
+                        body: JSON.stringify(payload)
+                    });
+                    
+                    if (!response.ok) {
+                        const errorText = await response.text();
+                        if (response.status === 401 || response.status === 403) {
+                            throw new Error('Token hết hạn - vui lòng lấy token mới!');
+                        } else if (response.status === 429) {
+                            throw new Error('Rate limit - vui lòng đợi vài phút');
+                        } else {
+                            throw new Error(`Upload failed (${response.status}): ${errorText.substring(0, 100)}`);
+                        }
+                    }
+                    
+                    const data = await response.json();
+                    const mediaId = data?.mediaGenerationId?.mediaGenerationId || data?.name || data?.imageId || data?.id;
+                    
+                    if (mediaId) {
+                        refImages[i].mediaId = mediaId;
+                        success++;
+                        log('success', 'Upload', `✅ Image ${i + 1} (${sizeInMB}MB)`);
+                    } else {
+                        throw new Error('No mediaId returned from server');
+                    }
+                } catch (e) {
+                    failed++;
+                    const errorMsg = e.message;
+                    errors.push(`Image ${i + 1}: ${errorMsg}`);
+                    
+                    // Detailed error logging
+                    if (errorMsg.includes('minors') || errorMsg.includes('child') || errorMsg.includes('underage')) {
+                        log('error', 'Upload', `❌ Image ${i + 1}: Phát hiện ảnh trẻ em (vi phạm policy)`);
+                    } else if (errorMsg.includes('nsfw') || errorMsg.includes('inappropriate')) {
+                        log('error', 'Upload', `❌ Image ${i + 1}: Nội dung không phù hợp`);
+                    } else if (errorMsg.includes('size') || errorMsg.includes('large')) {
+                        log('error', 'Upload', `❌ Image ${i + 1}: File quá lớn`);
+                    } else if (errorMsg.includes('format') || errorMsg.includes('mime')) {
+                        log('error', 'Upload', `❌ Image ${i + 1}: Format không hỗ trợ`);
+                    } else {
+                        log('error', 'Upload', `❌ Image ${i + 1}: ${errorMsg.substring(0, 100)}`);
+                    }
+                }
+            }
+            
+            btn.disabled = false;
+            btn.textContent = '📤 Upload';
+            renderRefSlots();
+            
+            if (success > 0 && failed === 0) {
+                showNotification(`✅ Upload thành công ${success} ảnh!`);
+            } else if (success > 0 && failed > 0) {
+                showNotification(`⚠️ Upload ${success} ảnh, ${failed} lỗi. Xem log!`, true);
+            } else {
+                showNotification(`❌ Upload thất bại! Xem log để biết chi tiết.`, true);
+            }
+            
+            // Show detailed errors
+            if (errors.length > 0) {
+                log('error', 'Upload Summary', `${failed} ảnh lỗi:`);
+                errors.forEach(err => log('error', 'Detail', err));
+            }
+        }
+
+        // ==================== GENERATION ====================
+        async function startGeneration() {
+            const live = accounts.filter(a => a.status !== 'dead');
+            if (!live.length) { alert('Cần worker!'); return; }
+            const text = document.getElementById('prompts').value.trim();
+            if (!text) { alert('Cần prompt!'); return; }
+            
+            const needUpload = refImages.filter(r => r && !r.mediaId);
+            if (needUpload.length > 0) {
+                if (confirm(`Còn ${needUpload.length} ảnh chưa upload. Upload ngay?`)) {
+                    await uploadAllRefs();
+                    if (refImages.filter(r => r && !r.mediaId).length > 0) {
+                        alert('Upload thất bại!');
+                        return;
+                    }
+                } else return;
+            }
+            
+            const prompts = text.split('\n').filter(p => p.trim());
+            isStopped = false; isPaused = false; totalTasks = prompts.length; completedTasks = 0;
+            document.getElementById('gen-btn').disabled = true;
+            
+            const uploadedRefs = refImages.filter(r => r && r.mediaId);
+            log('info', 'Generate', `${prompts.length} prompts × ${live.length} workers` + (uploadedRefs.length ? ` + ${uploadedRefs.length} refs` : ''));
+            
+            const newTasks = prompts.map((p, i) => ({ 
+                id: Date.now() + i, index: ++taskIndex, prompt: p.trim(), 
+                status: 'pending', images: [], error: null, retryCount: 0, workerName: null, 
+                timestamp: new Date().toLocaleTimeString('vi-VN'), 
+                model: selectedModel, aspect: selectedAspect, count: selectedCount,
+                refMediaIds: uploadedRefs.map(r => r.mediaId)
+            }));
+            
+            for (const t of newTasks) { tasks.unshift(t); await db.saveTask(t); }
+            renderTasks(); updateQueueStatus();
+            
+            live.forEach(acc => { 
+                if (!activeWorkers.has(acc.id)) { 
+                    activeWorkers.set(acc.id, new Set()); 
+                    for (let s = 0; s < selectedConcurrent; s++) runWorkerSlot(acc, s); 
+                } 
+            });
+            
+            document.getElementById('prompts').value = "";
+            if (autoRetryEnabled && !retryLoopRunning) startRetryLoop();
+        }
+
+        async function runWorkerSlot(account, slot) {
+            await sleep(slot * 2000);
+            log('info', 'Worker', `[${account.name}] Slot ${slot + 1} started`); 
+            renderAccounts();
+            
+            while (!isStopped) {
+                if (isPaused) { await sleep(1000); continue; }
+                if (account.status === 'dead') break;
+                
+                const pending = tasks.filter(t => t.status === 'pending').sort((a, b) => a.id - b.id);
+                if (!pending.length) {
+                    const processing = tasks.filter(t => t.status === 'processing').length;
+                    if (!processing) {
+                        document.getElementById('gen-btn').disabled = false;
+                        const doneCount = tasks.filter(t => t.status === 'done').length;
+                        const errorCount = tasks.filter(t => t.status === 'error').length;
+                        if (totalTasks > 0 && errorCount === 0) {
+                            showNotification(`🎉 Hoàn thành! ${doneCount} ảnh`);
+                            totalTasks = 0;
+                        }
+                    }
+                    await sleep(2000);
+                    if (!tasks.filter(t => t.status === 'pending').length) break;
+                    continue;
+                }
+
+                const task = pending[0];
+                task.status = 'processing'; 
+                task.workerName = account.name;
+                const wt = activeWorkers.get(account.id) || new Set(); 
+                wt.add(task.id); 
+                activeWorkers.set(account.id, wt);
+                await db.saveTask(task); 
+                renderTasks(); 
+                updateQueueStatus();
+
+                try {
+                    const result = await callApi(account, task);
+                    const images = parseResult(result);
+                    if (images.length) {
+                        task.images = images; 
+                        task.status = 'done'; 
+                        task.error = null;
+                        account.tasksCompleted++; 
+                        completedTasks++;
+                        log('success', account.name, `#${task.index} done (${images.length} imgs)`);
+                    } else throw new Error("No images");
+                } catch (e) {
+                    const msg = e.message;
+                    log('error', account.name, `#${task.index}: ${msg}`);
+                    if (msg.includes('401') || msg.includes('403')) {
+                        account.status = 'dead'; 
+                        saveAccounts();
+                        task.status = 'pending'; 
+                        task.workerName = null;
+                        break;
+                    } else if (msg.includes('429')) {
+                        task.status = 'pending';
+                        task.workerName = null;
+                        await sleep(30000);
+                    } else {
+                        task.retryCount = (task.retryCount || 0) + 1;
+                        if (task.retryCount >= 5) { 
+                            task.status = 'error'; 
+                            task.error = msg;
+                        } else { 
+                            task.status = 'pending'; 
+                            await sleep(5000); 
+                        }
+                    }
+                }
+
+                const wts = activeWorkers.get(account.id); 
+                if (wts) wts.delete(task.id);
+                await db.saveTask(task); 
+                renderTasks(); 
+                renderAccounts(); 
+                updateQueueStatus();
+                await sleep(2000);
+            }
+            
+            const wts = activeWorkers.get(account.id); 
+            if (wts?.size === 0) activeWorkers.delete(account.id);
+            renderAccounts(); 
+            updateQueueStatus();
+        }
+
+        async function callApi(acc, task) {
+            const requests = [];
+            for (let i = 0; i < (task.count || selectedCount); i++) {
+                const req = { 
+                    clientContext: { sessionId: `;${Date.now()}`, tool: 'PINHOLE' }, 
+                    seed: Math.floor(Math.random() * 900000) + 100000, 
+                    imageModelName: task.model || selectedModel, 
+                    imageAspectRatio: task.aspect || selectedAspect, 
+                    prompt: task.prompt
+                };
+                if (task.refMediaIds?.length) {
+                    req.imageInputs = task.refMediaIds.map(mediaId => ({ name: mediaId, imageInputType: 'IMAGE_INPUT_TYPE_REFERENCE' }));
+                }
+                requests.push(req);
+            }
+            
+            const { ok, data } = await apiCall('batchGenerateImages', {
+                bearerToken: acc.token,
+                projectId: acc.projectId,
+                payload: { requests }
+            });
+            
+            if (!ok || data.error) throw new Error(data.error || 'API Error');
+            return data;
+        }
+
+        function parseResult(result) {
+            let items = Array.isArray(result) ? result : result?.media || result?.responses || result?.generatedImages || [];
+            return items.map(item => 
+                item?.image?.generatedImage?.fileUrl || item?.image?.generatedImage?.url || item?.image?.fileUrl || item?.fileUrl || item?.url ||
+                (item?.image?.generatedImage?.encodedImage ? 'data:image/png;base64,' + item.image.generatedImage.encodedImage : null)
+            ).filter(Boolean);
+        }
+
+        function togglePause() { 
+            isPaused = !isPaused; 
+            const btn = document.getElementById('pause-btn'); 
+            btn.innerHTML = isPaused ? "▶️ Resume" : "⏸️ Pause"; 
+            btn.className = isPaused ? "btn btn-warn" : "btn btn-secondary"; 
+        }
+        
+        function stopAll() { 
+            if (!confirm('Dừng?')) return; 
+            isStopped = true; isPaused = false; 
+            tasks.filter(t => t.status === 'processing').forEach(t => { t.status = 'pending'; t.workerName = null; db.saveTask(t); }); 
+            document.getElementById('gen-btn').disabled = false; 
+            activeWorkers.clear(); 
+            updateQueueStatus(); renderTasks(); renderAccounts(); 
+        }
+        
+        function sleep(ms) { return new Promise(r => setTimeout(r, ms)); }
+
+        // ==================== UI ====================
+        function updateQueueStatus() {
+            const counts = { pending: 0, processing: 0, done: 0, error: 0 }; 
+            tasks.forEach(t => counts[t.status]++);
+            ['pending', 'processing', 'done', 'error'].forEach(s => document.getElementById(`stat-${s}`).textContent = counts[s]);
+            let active = 0; activeWorkers.forEach(set => active += set.size || 1); 
+            document.getElementById('stat-workers').textContent = active;
+        }
+
+        function getThumbClass(aspect) {
+            if (aspect?.includes('LANDSCAPE')) return 'thumb-16-9';
+            if (aspect?.includes('PORTRAIT')) return 'thumb-9-16';
+            return 'thumb-1-1';
+        }
+
+        function renderTasks() {
+            const el = document.getElementById('task-list');
+            if (!tasks.length) { el.innerHTML = '<div class="empty"><div style="font-size:48px;margin-bottom:16px">🎨</div><div>No tasks</div></div>'; return; }
+            
+            const sortOrder = document.getElementById('sort-order').value;
+            const sorted = [...tasks].sort((a, b) => sortOrder === 'asc' ? a.id - b.id : b.id - a.id);
+            
+            el.innerHTML = sorted.map(t => {
+                const thumbClass = getThumbClass(t.aspect);
+                let thumbs = '';
+                if (t.status === 'done' && t.images.length) {
+                    thumbs = t.images.map((img, i) => `<div class="task-thumb ${thumbClass}" onclick="openLightbox(${t.id},${i})"><img src="${img}" loading="lazy"><span class="thumb-index">${i + 1}</span></div>`).join('');
+                } else if (t.status === 'processing') {
+                    thumbs = Array(t.count || 1).fill(`<div class="task-placeholder ${thumbClass} loading"></div>`).join('');
+                } else if (t.status === 'pending') {
+                    thumbs = `<div class="task-placeholder ${thumbClass}">⏳</div>`;
+                } else {
+                    thumbs = `<div class="task-placeholder ${thumbClass}" style="color:var(--accent-red)">❌</div>`;
+                }
+                
+                return `<div class="task-row ${t.status}">
+                    <div class="task-status-bar ${t.status}"></div>
+                    <div class="task-content">
+                        <div class="task-header">
+                            <span class="task-badge ${t.status}">${t.status}</span>
+                            <span class="task-prompt">${t.prompt}</span>
+                            <div class="task-actions">
+                                ${t.status === 'done' ? `<button class="btn btn-primary" onclick="regenerateTask(${t.id})" title="Tạo lại ảnh với prompt này">🔄 Gen lại</button>` : ''}
+                                ${t.status === 'error' || t.status === 'pending' ? `<button class="btn btn-warn" onclick="retryTask(${t.id})" title="Retry this prompt">🔄</button>` : ''}
+                                <button class="btn btn-ghost" onclick="deleteTask(${t.id})" style="color:var(--accent-red)" title="Delete">🗑️</button>
+                            </div>
+                        </div>
+                        <div class="task-meta">
+                            <span class="task-worker">${t.workerName || '...'}</span>
+                            <span>#${t.index}</span>
+                        </div>
+                        ${t.error ? `<div class="task-error">⚠️ ${t.error}</div>` : ''}
+                    </div>
+                    <div class="task-images">${thumbs}</div>
+                </div>`;
+            }).join('');
+        }
+
+        function renderAccounts() {
+            const el = document.getElementById('accounts-list'); 
+            document.getElementById('worker-count').textContent = accounts.length;
+            if (!accounts.length) { el.innerHTML = '<div style="color:var(--text-muted);font-size:11px;text-align:center;padding:20px">No workers</div>'; return; }
+            el.innerHTML = accounts.map(a => {
+                const wt = activeWorkers.get(a.id); 
+                const active = wt ? wt.size : 0;
+                return `<div class="account-card ${a.status === 'dead' ? 'dead' : ''} ${active > 0 ? 'active-worker' : ''}">
+                    <div class="account-name"><span>${active > 0 ? '⚡ ' : ''}${a.name}</span><span class="account-status">${a.status === 'dead' ? '💀' : '✅'}</span></div>
+                    <div class="account-detail">Project: ${a.projectId?.substring(0, 18)}...</div>
+                    ${a.tasksCompleted ? `<div class="worker-stats">Done: ${a.tasksCompleted}</div>` : ''}
+                    <button class="btn btn-ghost" onclick="deleteAccount('${a.id}')" style="position:absolute;top:8px;right:8px;padding:2px;color:var(--accent-red)">✕</button>
+                </div>`;
+            }).join('');
+        }
+
+        // ==================== TASK ACTIONS ====================
+        async function retryTask(id) { 
+            const t = tasks.find(x => x.id === id); 
+            if (t) { 
+                t.status = 'pending'; t.error = null; t.retryCount = 0; 
+                await db.saveTask(t); renderTasks(); updateQueueStatus(); 
+                accounts.filter(a => a.status !== 'dead').forEach(acc => { 
+                    if (!activeWorkers.has(acc.id)) { 
+                        activeWorkers.set(acc.id, new Set()); 
+                        for (let s = 0; s < selectedConcurrent; s++) runWorkerSlot(acc, s); 
+                    } 
+                }); 
+            } 
+        }
+        
+        async function regenerateTask(id) {
+            const oldTask = tasks.find(x => x.id === id);
+            if (!oldTask) return;
+            
+            const liveWorkers = accounts.filter(a => a.status !== 'dead');
+            if (!liveWorkers.length) {
+                showNotification('⚠️ Cần worker để generate!', true);
+                return;
+            }
+            
+            // Create new task with same prompt and settings
+            const newTask = {
+                id: Date.now(),
+                index: ++taskIndex,
+                prompt: oldTask.prompt,
+                status: 'pending',
+                images: [],
+                error: null,
+                retryCount: 0,
+                workerName: null,
+                timestamp: new Date().toLocaleTimeString('vi-VN'),
+                model: oldTask.model || selectedModel,
+                aspect: oldTask.aspect || selectedAspect,
+                count: oldTask.count || selectedCount,
+                refMediaIds: oldTask.refMediaIds || []
+            };
+            
+            tasks.unshift(newTask);
+            await db.saveTask(newTask);
+            renderTasks();
+            updateQueueStatus();
+            
+            // Start workers if not running
+            liveWorkers.forEach(acc => {
+                if (!activeWorkers.has(acc.id)) {
+                    activeWorkers.set(acc.id, new Set());
+                    for (let s = 0; s < selectedConcurrent; s++) runWorkerSlot(acc, s);
+                }
+            });
+            
+            showNotification(`🔄 Đang tạo lại ảnh cho: "${oldTask.prompt.substring(0, 50)}..."`);
+            log('info', 'Regenerate', `Task #${newTask.index}: ${oldTask.prompt.substring(0, 80)}`);
+        }
+        
+        async function retryAllFailed() {
+            const failedTasks = tasks.filter(t => t.status === 'error');
+            if (!failedTasks.length) {
+                showNotification('⚠️ Không có task lỗi nào!', true);
+                return;
+            }
+            
+            if (!confirm(`Retry ${failedTasks.length} tasks lỗi?`)) return;
+            
+            for (const t of failedTasks) {
+                t.status = 'pending';
+                t.error = null;
+                t.retryCount = 0;
+                await db.saveTask(t);
+            }
+            
+            renderTasks();
+            updateQueueStatus();
+            
+            // Restart workers if needed
+            const liveWorkers = accounts.filter(a => a.status !== 'dead');
+            liveWorkers.forEach(acc => {
+                if (!activeWorkers.has(acc.id)) {
+                    activeWorkers.set(acc.id, new Set());
+                    for (let s = 0; s < selectedConcurrent; s++) runWorkerSlot(acc, s);
+                }
+            });
+            
+            showNotification(`🔄 Đang retry ${failedTasks.length} tasks...`);
+            log('info', 'Retry', `Retrying ${failedTasks.length} failed tasks`);
+        }
+        
+        async function retryAllPending() {
+            const pendingTasks = tasks.filter(t => t.status === 'pending');
+            if (!pendingTasks.length) {
+                showNotification('⚠️ Không có task pending nào!', true);
+                return;
+            }
+            
+            // Restart workers if needed
+            const liveWorkers = accounts.filter(a => a.status !== 'dead');
+            if (!liveWorkers.length) {
+                showNotification('⚠️ Không có worker nào hoạt động!', true);
+                return;
+            }
+            
+            liveWorkers.forEach(acc => {
+                if (!activeWorkers.has(acc.id)) {
+                    activeWorkers.set(acc.id, new Set());
+                    for (let s = 0; s < selectedConcurrent; s++) runWorkerSlot(acc, s);
+                }
+            });
+            
+            showNotification(`🔄 Đang xử lý ${pendingTasks.length} tasks...`);
+            log('info', 'Retry', `Processing ${pendingTasks.length} pending tasks`);
+        }
+        
+        async function deleteTask(id) { tasks = tasks.filter(t => t.id !== id); await db.deleteTask(id); renderTasks(); updateQueueStatus(); }
+        async function clearAllTasks() { if (!confirm('Xóa hết?')) return; tasks = []; taskIndex = 0; await db.clearTasks(); renderTasks(); updateQueueStatus(); }
+
+        // ==================== DOWNLOAD ====================
+        function getFilenamePattern() {
+            return document.getElementById('filename-pattern')?.value || 'prompt{index}_img{imgIndex}';
+        }
+        
+        function resetFilenamePattern() {
+            document.getElementById('filename-pattern').value = 'prompt{index}_img{imgIndex}';
+        }
+        
+        function formatFilename(pattern, task, imgIndex) {
+            return pattern
+                .replace(/{index}/g, task.index)
+                .replace(/{imgIndex}/g, imgIndex + 1)
+                .replace(/{timestamp}/g, Date.now())
+                + '.png';
+        }
+        
+        async function downloadByIndex() {
+            const indexSelect = document.getElementById('download-index').value;
+            const doneTasks = tasks.filter(t => t.status === 'done' && t.images.length);
+            if (!doneTasks.length) { alert('Chưa có ảnh!'); return; }
+            
+            const pattern = getFilenamePattern();
+            const imgs = [];
+            doneTasks.forEach(t => {
+                if (indexSelect === 'all') {
+                    t.images.forEach((img, i) => {
+                        imgs.push({ url: img, name: formatFilename(pattern, t, i) });
+                    });
+                } else {
+                    const idx = parseInt(indexSelect);
+                    if (t.images[idx]) {
+                        imgs.push({ url: t.images[idx], name: formatFilename(pattern, t, idx) });
+                    }
+                }
+            });
+            
+            if (!imgs.length) { alert('Không có ảnh!'); return; }
+            
+            const zip = new JSZip();
+            for (const img of imgs) { try { zip.file(img.name, await (await fetch(img.url)).blob()); } catch(e) {} }
+            saveAs(await zip.generateAsync({ type: 'blob' }), `flow_${Date.now()}.zip`);
+            showNotification(`✅ Downloaded ${imgs.length} images!`);
+        }
+
+        // ==================== LIGHTBOX ====================
+        function openLightbox(taskId, idx) {
+            const task = tasks.find(t => t.id === taskId); 
+            if (!task?.images.length) return;
+            currentLbImages = []; let start = 0;
+            tasks.filter(t => t.status === 'done' && t.images.length).forEach(t => t.images.forEach((img, i) => { 
+                currentLbImages.push({ url: img, prompt: t.prompt, index: t.index, imgIndex: i + 1 }); 
+                if (t.id === taskId && i === idx) start = currentLbImages.length - 1; 
+            }));
+            currentLbIndex = start; isZoomed = false; updateLightbox(); 
+            document.getElementById('lightbox').classList.add('show');
+        }
+        
+        function updateLightbox() { 
+            if (!currentLbImages.length) return; 
+            const item = currentLbImages[currentLbIndex]; 
+            document.getElementById('lightbox-img').src = item.url; 
+            document.getElementById('lightbox-img').classList.remove('zoomed'); 
+            isZoomed = false; 
+            document.getElementById('lightbox-prompt').textContent = item.prompt; 
+            document.getElementById('lightbox-counter').textContent = `#${item.index} (${item.imgIndex}) • ${currentLbIndex + 1}/${currentLbImages.length}`; 
+            document.getElementById('lightbox-strip').innerHTML = currentLbImages.map((img, i) => `<div class="lightbox-strip-thumb ${i === currentLbIndex ? 'active' : ''}" onclick="jumpToImage(${i})"><img src="${img.url}" loading="lazy"></div>`).join(''); 
+        }
+        
+        function jumpToImage(i) { currentLbIndex = i; updateLightbox(); }
+        function nextImage() { if (currentLbIndex < currentLbImages.length - 1) { currentLbIndex++; updateLightbox(); } }
+        function prevImage() { if (currentLbIndex > 0) { currentLbIndex--; updateLightbox(); } }
+        function toggleZoom() { isZoomed = !isZoomed; document.getElementById('lightbox-img').classList.toggle('zoomed', isZoomed); }
+        function closeLightbox() { document.getElementById('lightbox').classList.remove('show'); }
+        function copyPrompt() { if (currentLbImages.length) navigator.clipboard.writeText(currentLbImages[currentLbIndex].prompt); }
+        
+        async function downloadCurrentImage() { 
+            if (!currentLbImages.length) return; 
+            const item = currentLbImages[currentLbIndex];
+            const task = tasks.find(t => t.index === item.index);
+            if (!task) return;
+            const pattern = getFilenamePattern();
+            const filename = formatFilename(pattern, task, item.imgIndex - 1);
+            try { saveAs(await (await fetch(item.url)).blob(), filename); } catch(e) {}
+        }
+        
+        async function downloadAllImages() { 
+            const pattern = getFilenamePattern();
+            const imgs = []; 
+            tasks.filter(t => t.status === 'done' && t.images.length).forEach(t => {
+                t.images.forEach((img, i) => {
+                    imgs.push({ url: img, name: formatFilename(pattern, t, i) });
+                });
+            });
+            if (!imgs.length) { alert('No images'); return; }
+            const zip = new JSZip(); 
+            for (const img of imgs) { try { zip.file(img.name, await (await fetch(img.url)).blob()); } catch(e) {} } 
+            saveAs(await zip.generateAsync({ type: 'blob' }), `flow_all_${Date.now()}.zip`);
+            showNotification(`✅ Downloaded ${imgs.length} images!`);
+        }
+
+        // ==================== LOG ====================
+        function log(type, tag, msg) { 
+            const el = document.getElementById('log-list'); 
+            const div = document.createElement('div'); 
+            div.className = `log ${type}`; 
+            div.innerHTML = `<span class="log-time">${new Date().toLocaleTimeString('vi-VN')}</span><span class="log-tag">[${tag}]</span>${msg}`; 
+            el.insertBefore(div, el.firstChild); 
+            while (el.children.length > 100) el.removeChild(el.lastChild); 
+        }
+        function clearLogs() { document.getElementById('log-list').innerHTML = ''; }
+
+        // ==================== KEYBOARD ====================
+        document.addEventListener('keydown', e => { 
+            if (!document.getElementById('lightbox').classList.contains('show')) return; 
+            if (e.key === 'Escape') closeLightbox(); 
+            else if (e.key === 'ArrowRight') nextImage(); 
+            else if (e.key === 'ArrowLeft') prevImage(); 
+            else if (e.key === ' ') { e.preventDefault(); toggleZoom(); } 
+        });
+        
+        document.getElementById('login-key').addEventListener('keydown', e => {
+            if (e.key === 'Enter') verifyKey();
+        });
+
+        // ==================== START ====================
+        checkSavedKey();
+    </script>
+</body>
+</html>

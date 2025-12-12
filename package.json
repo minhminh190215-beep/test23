@@ -1,0 +1,8 @@
+{
+  "name": "flow-gen-v16",
+  "version": "1.0.0",
+  "description": "Flow Generator V16 with Key Authentication",
+  "engines": {
+    "node": ">=18"
+  }
+}
